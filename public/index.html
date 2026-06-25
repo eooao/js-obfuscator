@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>JS Obfuscator</title>
+</head>
+
+<body style="display:flex;height:100vh;margin:0;">
+
+<textarea id="input" style="width:50%;">
+console.log("hello")
+</textarea>
+
+<pre id="output" style="width:50%;background:#111;color:#0f0;padding:10px;"></pre>
+
+<div style="position:fixed;top:10px;left:10px;">
+<button onclick="run()">Obfuscate</button>
+
+<select id="level">
+<option value="1">Low</option>
+<option value="2" selected>Medium</option>
+<option value="3">High</option>
+<option value="4">Extreme</option>
+</select>
+</div>
+
+<script>
+async function run(){
+  const code = document.getElementById("input").value;
+  const level = document.getElementById("level").value;
+
+  const res = await fetch("/api/obfuscate", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ code, level })
+  });
+
+  const data = await res.json();
+  document.getElementById("output").innerText = data.result;
+}
+</script>
+
+</body>
+</html>
