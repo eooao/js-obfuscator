@@ -2,41 +2,175 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>JS Obfuscator</title>
+<title>JS Obfuscator Pro</title>
+
+<style>
+body {
+  margin:0;
+  font-family: Arial;
+  background:#0d1117;
+  color:#fff;
+}
+
+.header {
+  height:50px;
+  display:flex;
+  align-items:center;
+  padding:0 15px;
+  background:#161b22;
+  border-bottom:1px solid #222;
+}
+
+.container {
+  display:flex;
+  height:calc(100vh - 50px);
+}
+
+/* 左右面板 */
+.panel {
+  width:50%;
+  display:flex;
+  flex-direction:column;
+}
+
+.editor {
+  flex:1;
+}
+
+.output {
+  flex:1;
+  background:#0b0f14;
+  color:#00ff88;
+  padding:10px;
+  overflow:auto;
+  font-family: monospace;
+}
+
+/* 工具栏 */
+.toolbar {
+  display:flex;
+  gap:10px;
+  padding:10px;
+  background:#111827;
+  align-items:center;
+}
+
+button {
+  padding:6px 10px;
+  cursor:pointer;
+  background:#238636;
+  border:none;
+  color:white;
+  border-radius:4px;
+}
+
+button:hover {
+  background:#2ea043;
+}
+
+select, input {
+  background:#0d1117;
+  color:white;
+  border:1px solid #333;
+  padding:5px;
+}
+</style>
+
+<script src="https://unpkg.com/monaco-editor@0.45.0/min/vs/loader.js"></script>
 </head>
 
-<body style="display:flex;height:100vh;margin:0;">
+<body>
 
-<textarea id="input" style="width:50%;">
-console.log("hello")
-</textarea>
+<div class="header">
+🔥 JS Obfuscator Pro（Cloudflare Edition）
+</div>
 
-<pre id="output" style="width:50%;background:#111;color:#0f0;padding:10px;"></pre>
+<div class="container">
 
-<div style="position:fixed;top:10px;left:10px;">
-<button onclick="run()">Obfuscate</button>
+<!-- 左侧 -->
+<div class="panel">
+  <div class="toolbar">
+    <button onclick="run()">Obfuscate</button>
 
-<select id="level">
-<option value="1">Low</option>
-<option value="2" selected>Medium</option>
-<option value="3">High</option>
-<option value="4">Extreme</option>
-</select>
+    <label>
+      Level:
+      <input type="range" id="level" min="1" max="4" value="2" oninput="updateLevel()">
+      <span id="lv">Medium</span>
+    </label>
+
+    <button onclick="copyCode()">Copy</button>
+  </div>
+
+  <div id="editor" class="editor"></div>
+</div>
+
+<!-- 右侧 -->
+<div class="panel">
+  <div class="toolbar">
+    Output
+    <button onclick="download()">Download</button>
+  </div>
+
+  <pre id="output" class="output"></pre>
+</div>
+
 </div>
 
 <script>
+let editor;
+
+// Monaco
+require.config({ paths: { vs: "https://unpkg.com/monaco-editor@0.45.0/min/vs" }});
+
+require(["vs/editor/editor.main"], function () {
+  editor = monaco.editor.create(document.getElementById("editor"), {
+    value: "console.log('hello world');",
+    language: "javascript",
+    theme: "vs-dark",
+    automaticLayout: true
+  });
+});
+
+// 等级显示
+function updateLevel(){
+  const v = document.getElementById("level").value;
+  const map = ["Low","Medium","High","Extreme"];
+  document.getElementById("lv").innerText = map[v-1];
+}
+
+// 混淆
 async function run(){
-  const code = document.getElementById("input").value;
+  const code = editor.getValue();
   const level = document.getElementById("level").value;
 
   const res = await fetch("/api/obfuscate", {
     method:"POST",
-    headers:{"Content-Type":"application/json"},
+    headers: {"Content-Type":"application/json"},
     body: JSON.stringify({ code, level })
   });
 
   const data = await res.json();
-  document.getElementById("output").innerText = data.result;
+  document.getElementById("output").innerText =
+    data.result || data.error;
+}
+
+// 复制
+function copyCode(){
+  navigator.clipboard.writeText(
+    document.getElementById("output").innerText
+  );
+}
+
+// 下载
+function download(){
+  const blob = new Blob([
+    document.getElementById("output").innerText
+  ], { type:"text/javascript" });
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "obfuscated.js";
+  a.click();
 }
 </script>
 
